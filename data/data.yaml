@@ -1,0 +1,7 @@
+
+train: /content/data/train/images
+val: /content/data/valid/images  # Corrected from /content/data/val/images to /content/data/valid/images
+test: /content/data/test/images
+
+nc: 8  # Number of classes, based on highest remapped ID (7) + 1
+names: ['class_0_unmapped', 'class_1_unmapped', 'class_2', 'class_3_unmapped', 'class_4_unmapped', 'class_5_unmapped', 'class_6_unmapped', 'class_7']

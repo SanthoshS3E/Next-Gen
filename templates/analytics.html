@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - AI Surveillance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <style>
+        .analytics-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            margin: 30px auto;
+            max-width: 1400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .chart-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-title i {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .refresh-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #4CAF50;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .summary-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .back-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        .no-data-message {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .no-data-message i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-shield-alt"></i> AI Surveillance System
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/"><i class="fas fa-home"></i> Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/analytics"><i class="fas fa-chart-bar"></i> Analytics</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Analytics Container -->
+    <div class="analytics-container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="mb-2">
+                    <i class="fas fa-chart-line"></i> Analytics Dashboard
+                </h1>
+                <p class="text-muted mb-0">
+                    Real-time detection analytics and insights
+                    <span class="refresh-indicator" title="Auto-refreshing every 5 seconds"></span>
+                </p>
+            </div>
+            <a href="/" class="back-button">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="stats-summary">
+            <div class="summary-card">
+                <div class="summary-number" id="totalDetectionsSum">0</div>
+                <div class="summary-label">Total Detections</div>
+            </div>
+            <div class="summary-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <div class="summary-number" id="suspiciousSum">0</div>
+                <div class="summary-label">Suspicious Objects</div>
+            </div>
+            <div class="summary-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="summary-number" id="objectTypesSum">0</div>
+                <div class="summary-label">Object Types</div>
+            </div>
+            <div class="summary-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <div class="summary-number" id="last24hSum">0</div>
+                <div class="summary-label">Last 24 Hours</div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="row">
+            <!-- Pie Chart: Object Categories -->
+            <div class="col-lg-6 mb-4">
+                <div class="chart-container">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-pie"></i> Object Category Distribution
+                    </h3>
+                    <canvas id="objectPieChart"></canvas>
+                    <div id="pieNoData" class="no-data-message" style="display:none;">
+                        <i class="fas fa-chart-pie"></i>
+                        <p>No detection data available yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bar Chart: Suspicious Objects -->
+            <div class="col-lg-6 mb-4">
+                <div class="chart-container">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-bar"></i> Suspicious Object Frequency
+                    </h3>
+                    <canvas id="suspiciousBarChart"></canvas>
+                    <div id="barNoData" class="no-data-message" style="display:none;">
+                        <i class="fas fa-chart-bar"></i>
+                        <p>No suspicious objects detected yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Chart: Detections Over Time -->
+            <div class="col-lg-12 mb-4">
+                <div class="chart-container">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-line"></i> Detections Over Time (Last 24 Hours)
+                    </h3>
+                    <canvas id="timeLineChart"></canvas>
+                    <div id="lineNoData" class="no-data-message" style="display:none;">
+                        <i class="fas fa-chart-line"></i>
+                        <p>No time series data available yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Heatmap: Detection Hours -->
+            <div class="col-lg-12 mb-4">
+                <div class="chart-container">
+                    <h3 class="chart-title">
+                        <i class="fas fa-fire"></i> Peak Surveillance Hours
+                    </h3>
+                    <canvas id="hourlyHeatmap"></canvas>
+                    <div id="heatmapNoData" class="no-data-message" style="display:none;">
+                        <i class="fas fa-fire"></i>
+                        <p>No hourly distribution data available yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6 text-center text-md-start">
+                    <p class="mb-0">&copy; 2024 AI Surveillance System - Analytics</p>
+                </div>
+                <div class="col-md-6 text-center text-md-end">
+                    <p class="mb-0">Auto-refreshing every 5 seconds</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <script>
+        // Chart instances
+        let pieChart = null;
+        let barChart = null;
+        let lineChart = null;
+        let heatmapChart = null;
+
+        // Color schemes
+        const colorScheme = [
+            'rgba(102, 126, 234, 0.8)',
+            'rgba(118, 75, 162, 0.8)',
+            'rgba(240, 147, 251, 0.8)',
+            'rgba(245, 87, 108, 0.8)',
+            'rgba(79, 172, 254, 0.8)',
+            'rgba(0, 242, 254, 0.8)',
+            'rgba(67, 233, 123, 0.8)',
+            'rgba(56, 249, 215, 0.8)'
+        ];
+
+        const suspiciousColor = 'rgba(244, 67, 54, 0.8)';
+        const normalColor = 'rgba(76, 175, 80, 0.8)';
+
+        // Initialize charts
+        function initCharts() {
+            // Pie Chart
+            const pieCtx = document.getElementById('objectPieChart').getContext('2d');
+            pieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: colorScheme,
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                font: {
+                                    size: 12,
+                                    family: 'Poppins'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Bar Chart
+            const barCtx = document.getElementById('suspiciousBarChart').getContext('2d');
+            barChart = new Chart(barCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Frequency',
+                        data: [],
+                        backgroundColor: suspiciousColor,
+                        borderColor: 'rgba(244, 67, 54, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+
+            // Line Chart
+            const lineCtx = document.getElementById('timeLineChart').getContext('2d');
+            lineChart = new Chart(lineCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Detections',
+                        data: [],
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+
+            // Heatmap (Bar Chart)
+            const heatmapCtx = document.getElementById('hourlyHeatmap').getContext('2d');
+            heatmapChart = new Chart(heatmapCtx, {
+                type: 'bar',
+                data: {
+                    labels: Array.from({length: 24}, (_, i) => `${String(i).padStart(2, '0')}:00`),
+                    datasets: [{
+                        label: 'Detections per Hour',
+                        data: Array(24).fill(0),
+                        backgroundColor: colorScheme[0],
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Detections: ${context.parsed.y}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load analytics data
+        async function loadAnalytics() {
+            try {
+                const response = await fetch('/api/analytics');
+                const data = await response.json();
+
+                // Update summary stats
+                updateSummaryStats(data);
+
+                // Update charts
+                updatePieChart(data.object_counts);
+                updateBarChart(data.suspicious_counts);
+                updateLineChart(data.time_series);
+                updateHeatmap(data.hourly_distribution);
+
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        // Update summary statistics
+        function updateSummaryStats(data) {
+            const totalDetections = Object.values(data.object_counts).reduce((a, b) => a + b, 0);
+            const suspiciousTotal = Object.values(data.suspicious_counts).reduce((a, b) => a + b, 0);
+            const objectTypes = Object.keys(data.object_counts).length;
+            const last24h = data.time_series.reduce((sum, item) => sum + item[1], 0);
+
+            document.getElementById('totalDetectionsSum').textContent = totalDetections;
+            document.getElementById('suspiciousSum').textContent = suspiciousTotal;
+            document.getElementById('objectTypesSum').textContent = objectTypes;
+            document.getElementById('last24hSum').textContent = last24h;
+        }
+
+        // Update pie chart
+        function updatePieChart(objectCounts) {
+            if (Object.keys(objectCounts).length === 0) {
+                document.getElementById('objectPieChart').style.display = 'none';
+                document.getElementById('pieNoData').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('objectPieChart').style.display = 'block';
+            document.getElementById('pieNoData').style.display = 'none';
+
+            pieChart.data.labels = Object.keys(objectCounts);
+            pieChart.data.datasets[0].data = Object.values(objectCounts);
+            pieChart.update();
+        }
+
+        // Update bar chart
+        function updateBarChart(suspiciousCounts) {
+            if (Object.keys(suspiciousCounts).length === 0) {
+                document.getElementById('suspiciousBarChart').style.display = 'none';
+                document.getElementById('barNoData').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('suspiciousBarChart').style.display = 'block';
+            document.getElementById('barNoData').style.display = 'none';
+
+            barChart.data.labels = Object.keys(suspiciousCounts);
+            barChart.data.datasets[0].data = Object.values(suspiciousCounts);
+            barChart.update();
+        }
+
+        // Update line chart
+        function updateLineChart(timeSeries) {
+            if (timeSeries.length === 0) {
+                document.getElementById('timeLineChart').style.display = 'none';
+                document.getElementById('lineNoData').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('timeLineChart').style.display = 'block';
+            document.getElementById('lineNoData').style.display = 'none';
+
+            const labels = timeSeries.map(item => {
+                const date = new Date(item[0]);
+                return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            });
+            const data = timeSeries.map(item => item[1]);
+
+            lineChart.data.labels = labels;
+            lineChart.data.datasets[0].data = data;
+            lineChart.update();
+        }
+
+        // Update heatmap
+        function updateHeatmap(hourlyDistribution) {
+            if (Object.keys(hourlyDistribution).length === 0) {
+                document.getElementById('hourlyHeatmap').style.display = 'none';
+                document.getElementById('heatmapNoData').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('hourlyHeatmap').style.display = 'block';
+            document.getElementById('heatmapNoData').style.display = 'none';
+
+            const hourlyData = Array(24).fill(0);
+            Object.entries(hourlyDistribution).forEach(([hour, count]) => {
+                hourlyData[parseInt(hour)] = count;
+            });
+
+            heatmapChart.data.datasets[0].data = hourlyData;
+            heatmapChart.update();
+        }
+
+        // Initialize on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            loadAnalytics();
+            
+            // Auto-refresh every 5 seconds
+            setInterval(loadAnalytics, 5000);
+        });
+    </script>
+</body>
+</html>
